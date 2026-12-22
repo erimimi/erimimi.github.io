@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mirella Hinostroza · 3D Artist &amp; Motion Designer</title><meta name="claude:search" content="Portfolio de una artista 3D y motion designer. Fondo animado con burbujas de vidrio tornasoladas y una aurora, sobre una tarjeta blanca con secciones de reel, 3D, motion y diseño.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#111}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:'Sora',system-ui,sans-serif}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:2px solid #000;box-shadow:4px 4px 0 #000;font-weight:600;font-size:15px;text-decoration:none;box-sizing:border-box}
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+body{background:#07030f}
+#burbujas{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;pointer-events:none}
+</style>
+<style>@media(max-width:600px){
+header,section,footer{padding-left:20px!important;padding-right:20px!important}
+header>div{flex-wrap:wrap}
+h1{font-size:30px!important}
+section div[style*="repeat(2"]{grid-template-columns:1fr!important}
+section div[style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}</style></head><body><canvas id="burbujas" aria-hidden="true"></canvas>
+<script>
+(function(){
+var c=document.getElementById('burbujas'),gl=c.getContext('webgl');
+if(!gl)return;
+var vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+var fs=`precision mediump float;
+uniform vec2 res;uniform float t;
+vec3 pal(float x){return .55+.45*cos(6.2831*(x+vec3(0.,.33,.62)));}
+// centro, radio, fase, deformacion
+void burbuja(inout vec3 col,vec2 q,vec2 c,float r,float f,float d){
+ vec2 v=q-c; float a=atan(v.y,v.x);
+ float w=1.+d*(.55*sin(2.*a+t*.7+f)+.35*sin(3.*a-t*.9+f*2.)+.2*sin(5.*a+t*1.3+f));
+ float R=r*w, k=length(v)/R;
+ col+=vec3(.25,.12,.7)*.22*exp(-4.*max(k-1.,0.))*step(1.,k);
+ if(k>1.02)return;
+ vec2 n=v/R; float z=sqrt(max(1.-dot(n,n),0.));
+ float borde=pow(1.-z,1.6);
+ float giro=a/6.2831+.35*z+.12*sin(t*.3+f)+n.x*.2;
+ vec3 b=mix(vec3(.02,.01,.10),vec3(.10,.04,.45),smoothstep(.2,1.,k));
+ b+=mix(vec3(.1,.3,1.),pal(giro),.6)*borde*1.15;
+ // reflejos curvos
+ vec2 o=n-.22*vec2(cos(t*.5+f),sin(t*.4+f));
+ float arco=exp(-pow((length(o)-.68)*9.,2.));
+ b+=pal(giro*2.+.2)*arco*smoothstep(.1,-.6,n.x*.5+n.y)*.85;
+ b+=vec3(.55,.2,.9)*exp(-6.*dot(n-vec2(.25,-.35),n-vec2(.25,-.35)))*.55;
+ b+=vec3(.75,.95,1.)*exp(-9.*dot(n-vec2(-.45,.55),n-vec2(-.45,.55)))*.6*(.4+borde);
+ col=mix(col,b,smoothstep(1.02,.97,k));
+}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+// manchas de luz lentas, onduladas
+vec3 aurora(vec2 u){
+ float s=t*.06;
+ vec2 w=u+.22*vec2(sin(u.y*2.3+s*1.7),cos(u.x*1.9-s*1.3));
+ w+=.11*vec2(sin(w.y*4.1-s*2.1),cos(w.x*3.7+s*1.9));
+ float a=pow(.5+.5*sin(w.x*2.6+w.y*1.4+s*2.),3.);
+ float b=pow(.5+.5*sin(w.y*3.1-w.x*1.2-s*1.5+2.),3.);
+ float c=pow(.5+.5*sin((w.x+w.y)*2.+s+4.),4.);
+ return vec3(.022,.018,.07)+a*vec3(.03,.09,.30)+b*vec3(.20,.04,.32)+c*vec3(.01,.14,.18);
+}
+void main(){
+ float m=min(res.x,res.y);
+ vec2 q=gl_FragCoord.xy/m, s=res/m;
+ vec3 col=aurora(q);
+ for(int i=0;i<6;i++){
+  float n=float(i), lado=mod(n,2.);
+  float x=mix(.07,.93,lado)*s.x+.05*sin(t*.23+n*2.1);
+  float y=fract(.17*n+.13+t*.012*(1.+mod(n,3.)*.4))*1.5-.25;
+  float r=.09+.035*mod(n*2.,3.);
+  vec2 ce=vec2(x,y);
+  burbuja(col,q,ce,r,n*1.7,.09);
+  // gotitas que se desprenden y se esparcen
+  for(int j=0;j<3;j++){
+   float g=float(j), e=fract(t*.07+g*.33+n*.21);
+   float ang=g*2.1+n*1.3+t*.1;
+   vec2 pg=ce+vec2(cos(ang),sin(ang))*r*(.9+1.9*e);
+   float rg=r*.24*sin(3.1416*e);
+   if(rg>.004) burbuja(col,q,pg,rg,g+n,.12);
+  }
+ }
+ col+=(hash(gl_FragCoord.xy)-.5)*.035;
+ gl_FragColor=vec4(col,1.);
+}`;
+function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
+var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+var a=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+var uR=gl.getUniformLocation(pr,'res'),uT=gl.getUniformLocation(pr,'t');
+var quieto=matchMedia('(prefers-reduced-motion: reduce)');
+var anda=!quieto.matches,reloj=8,antes=null;
+var bt=document.createElement('button');
+bt.type='button';
+bt.style.cssText='position:fixed;right:12px;bottom:12px;z-index:5;min-height:44px;padding:0 16px;background:#fff;color:#111;border:2px solid #000;box-shadow:3px 3px 0 #000;font:600 14px Inter,system-ui,sans-serif;cursor:pointer';
+function rotulo(){bt.textContent=anda?'Pausar animación':'Activar animación';}
+bt.onclick=function(){anda=!anda;rotulo();};
+quieto.addEventListener('change',function(){anda=!quieto.matches;rotulo();});
+rotulo();document.body.appendChild(bt);
+function draw(ms){
+ if(anda&&antes!==null)reloj+=Math.min(ms-antes,100)/1000;
+ antes=ms;
+ var k=Math.min(devicePixelRatio||1,1.5),w=Math.round(c.clientWidth*k),h=Math.round(c.clientHeight*k);
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h);}
+ gl.uniform2f(uR,w,h);gl.uniform1f(uT,reloj);gl.drawArrays(gl.TRIANGLES,0,3);
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+})();
+</script>
+
+
+<div style="position:relative;overflow:hidden;box-sizing:border-box;padding:64px 24px;display:flex;justify-content:center;background:transparent">
+
+
+<main style="position:relative;width:100%;max-width:720px;background:#fff;border:2px solid #000;box-shadow:10px 10px 0 #000;box-sizing:border-box">
+
+<!-- CABECERA -->
+<header style="padding:32px 40px 40px;box-sizing:border-box">
+<div style="display:flex;gap:28px;align-items:center">
+<div data-slot style="width:132px;height:132px;flex:none;border-radius:50%;border:2px solid #000;background:#eadcf7;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden">MH</div>
+<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+<div style="display:inline-flex;align-self:flex-start;align-items:center;gap:8px;font-size:13px;font-weight:600;background:#f1e6fb;color:#3d1466;padding:4px 12px;border-radius:999px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#7a2fbf"></span>Disponible para proyectos y puestos</div>
+<h1 style="font-size:40px;line-height:1.1;font-weight:800">Mirella Hinostroza</h1>
+<p style="font-family:'Sora',system-ui,sans-serif;font-size:20px;font-weight:600;color:#7a2fbf">3D Artist &amp; Motion Designer</p>
+<p style="font-size:16px;line-height:1.5;color:#333">Modelo, texturizo, animo y renderizo. Motion 3D + 2D para marcas, publicidad y videojuegos.</p>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:28px">
+<a class="btn" href="mailto:mireomg@gmail.com" style="background:#7a2fbf;color:#fff">Email</a>
+<a class="btn" href="https://wa.me/5491123176645" target="_blank" rel="noopener" style="background:#fff;color:#111">WhatsApp</a>
+</div>
+</header>
+
+<!-- REEL -->
+<section id="reel" style="padding:0 40px 40px;box-sizing:border-box">
+<h2 style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px">Demo reel</h2>
+<div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:14px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Demo reel · próximamente</div>
+</section>
+
+<!-- SOBRE MI -->
+<section style="padding:40px;border-top:2px solid #000;box-sizing:border-box">
+<h2 style="font-size:28px;font-weight:700;margin-bottom:16px">Sobre mí</h2>
+<p style="font-size:17px;line-height:1.6;color:#222">Soy diseñadora multimedial con un perfil versátil, capaz de desarrollar proyectos desde el diseño y el modelado hasta la animación y la postproducción. Me apasiona combinar creatividad y técnica, con especial interés en el 3D para videojuegos, motion graphics y el diseño gráfico.</p>
+<h3 style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:24px 0 10px">Qué hago</h3>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="font-size:14px;font-weight:600;background:#7a2fbf;color:#fff;padding:8px 14px;border-radius:999px">Modelado y esculpido 3D</span>
+<span style="font-size:14px;font-weight:600;background:#7a2fbf;color:#fff;padding:8px 14px;border-radius:999px">Branding y diseño gráfico</span>
+<span style="font-size:14px;font-weight:600;background:#7a2fbf;color:#fff;padding:8px 14px;border-radius:999px">Motion 3D + 2D</span>
+<span style="font-size:14px;font-weight:600;background:#7a2fbf;color:#fff;padding:8px 14px;border-radius:999px">Postproducción y VFX</span>
+</div>
+<h3 style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:24px 0 10px">Herramientas</h3>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">Blender</span>
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">Substance Painter</span>
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">Unreal Engine</span>
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">After Effects</span>
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">Premiere</span>
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">Photoshop</span>
+<span style="font-size:14px;font-weight:500;background:#f1e6fb;color:#3d1466;padding:8px 14px;border-radius:999px">Illustrator</span>
+</div>
+</section>
+
+<!-- 3D -->
+<section style="padding:40px;border-top:2px solid #000;box-sizing:border-box">
+<h2 style="font-size:28px;font-weight:700">3D</h2>
+<p style="font-size:16px;color:#333;margin:6px 0 24px">Modelado, texturizado y render. Cada pieza con las herramientas usadas.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px">
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · pieza 3D 1</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · pieza 3D 2</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · pieza 3D 3</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · pieza 3D 4</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+</div>
+<h3 style="font-size:18px;font-weight:700;margin:32px 0 12px">Así armo una pieza, paso a paso</h3>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div data-slot style="width:100%;aspect-ratio:1 / 1;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">1 · Blockout</div>
+<div data-slot style="width:100%;aspect-ratio:1 / 1;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">2 · Modelado</div>
+<div data-slot style="width:100%;aspect-ratio:1 / 1;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">3 · Texturas</div>
+<div data-slot style="width:100%;aspect-ratio:1 / 1;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">4 · Render</div>
+</div>
+</section>
+
+<!-- MOTION -->
+<section style="padding:40px;border-top:2px solid #000;box-sizing:border-box">
+<h2 style="font-size:28px;font-weight:700">Motion graphics</h2>
+<p style="font-size:16px;color:#333;margin:6px 0 24px">Piezas musicales y publicitarias, en 2D y 3D.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px">
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · motion 1</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · motion 2</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · motion 3</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Miniatura · motion 4</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Próximamente</h3></div>
+</div>
+</section>
+
+<!-- PROYECTO DESTACADO -->
+<section style="padding:40px;border-top:2px solid #000;background:#f6eefc;box-sizing:border-box">
+<p style="font-size:14px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:#3d1466;margin-bottom:8px">Proyecto destacado</p>
+<h2 style="font-size:28px;font-weight:700;margin-bottom:12px">Tesis: animación de branding</h2>
+<p style="font-size:16px;line-height:1.6;color:#222;margin-bottom:20px">Animé el branding de la marca para darle personalidad.</p>
+<div data-slot style="width:100%;aspect-ratio:16 / 9;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:14px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Video o brandboard de la tesis</div>
+
+</section>
+
+<!-- DISEÑO GRAFICO -->
+<section style="padding:40px;border-top:2px solid #000;box-sizing:border-box">
+<h2 style="font-size:28px;font-weight:700">Diseño gráfico</h2>
+<p style="font-size:16px;color:#333;margin:6px 0 24px">Marcas, merchandising, packaging e interfaces.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px">
+<div><div data-slot style="width:100%;aspect-ratio:4 / 3;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Remeras de gira</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Merchandising · gira de concierto</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:4 / 3;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Entrada conmemorativa</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Entrada conmemorativa</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:4 / 3;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Packaging Domi</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Marca y packaging · Domi</h3></div>
+<div><div data-slot style="width:100%;aspect-ratio:4 / 3;background:#eadcf7;border:2px solid #000;color:#4b2a6b;font-size:13px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">App Rufus</div><h3 style="font-size:16px;font-weight:600;margin-top:10px">Diseño de app · Rufus</h3></div>
+</div>
+</section>
+
+<!-- CONTACTO -->
+<section id="contacto" style="padding:40px;border-top:2px solid #000;box-sizing:border-box">
+<h2 style="font-size:28px;font-weight:700;margin-bottom:8px">Trabajemos juntos</h2>
+<p style="font-size:16px;color:#333;margin-bottom:20px">Escribime a mireomg@gmail.com o al +54 9 11 2317-6645.</p>
+<div style="display:flex;gap:16px"><a class="btn" href="https://www.artstation.com/erimi" target="_blank" rel="noopener" aria-label="ArtStation" title="ArtStation" style="width:52px;padding:0;background:#fff;color:#111"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 512 512" fill="currentColor"><path d="M2 377.4l43 74.3A51.35 51.35 0 0 0 90.9 480h285.4l-59.2-102.6zM501.8 350L335.6 59.3A51.38 51.38 0 0 0 290.2 32h-88.4l257.3 447.6 40.7-70.5c1.9-3.2 21-29.7 2-59.1zM275 304.5l-115.5-200L44 304.5z"/></svg></a><a class="btn" href="https://www.linkedin.com/in/mirella-hinostroza-arana-813920284/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn" style="width:52px;padding:0;background:#fff;color:#111"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 448 512" fill="currentColor"><path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z"/></svg></a><a class="btn" href="https://www.behance.net/mirellahinostr" target="_blank" rel="noopener" aria-label="Behance" title="Behance" style="width:52px;padding:0;background:#fff;color:#111"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 576 512" fill="currentColor"><path d="M232 237.2c31.8-15.2 48.4-38.2 48.4-74 0-70.6-52.6-87.8-113.3-87.8H0v354.4h171.8c64.4 0 124.9-30.9 124.9-102.9 0-44.5-21.1-77.4-64.7-89.7zM77.9 135.9H151c28.1 0 53.4 7.9 53.4 40.5 0 30.1-19.7 42.2-47.5 42.2h-79v-82.7zm83.3 233.7H77.9V272h84.9c34.3 0 56 14.3 56 50.6 0 35.8-25.9 47-57.6 47zm358.5-240.7H376V94h143.7v34.9zM576 305.2c0-75.9-44.4-139.2-124.9-139.2-78.2 0-131.3 58.8-131.3 135.8 0 79.9 50.3 134.7 131.3 134.7 61.3 0 101-27.6 120.1-86.3H509c-6.7 21.9-34.3 33.5-55.7 33.5-41.3 0-63-24.2-63-65.3h185.1c.3-4.2.6-8.7.6-13.2zM390.4 274c2.3-33.7 24.7-54.8 58.5-54.8 35.4 0 53.2 20.8 56.2 54.8H390.4z"/></svg></a></div>
+
+</section>
+
+<footer style="padding:16px 40px;border-top:2px solid #000;font-size:13px;color:#555;box-sizing:border-box">© 2026 Mirella Hinostroza</footer>
+
+</main>
+</div>
+</body></html>
