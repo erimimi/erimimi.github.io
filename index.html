@@ -160,12 +160,20 @@ footer{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}
 @keyframes pegatina{from{rotate:var(--g);translate:0 0}to{rotate:calc(var(--g) * -1);translate:8px -18px;scale:1.08}}
 .hoja>.sticker.en-hoja{position:absolute;z-index:0;left:auto;right:3vw;bottom:34px;width:clamp(44px,6vw,84px)}
 @media (max-width:700px){.fondo .sticker{width:46px}}
+/* cintas separadoras */
+.cinta{font-size:clamp(34px,5vw,62px);line-height:1.2;padding:18px 0;margin:-24px 0;z-index:4;transform:rotate(-1.5deg) scale(1.04);box-shadow:0 8px 0 #0004}
+.cinta div{animation-duration:30s}
+.cinta.inversa{transform:rotate(1.5deg) scale(1.04)}
+.cinta.inversa div{animation-direction:reverse}
+/* cintas más livianas */
+.cinta{font-size:clamp(28px,3.4vw,44px);padding:12px 0;margin:-20px 0}
+.cinta div{animation-duration:55s;letter-spacing:.04em}
 </style>
 </head>
 <body>
-<nav><a href="#sobre">Sobre mí</a><a href="#ch1">3D</a><a href="#ch2">Motion</a><a href="#ch3">Diseño</a><a href="#contacto">Contacto</a></nav>
+<nav><a href="#inicio">Inicio</a><a href="#sobre">Sobre mí</a><a href="#ch1">3D</a><a href="#ch2">Motion</a><a href="#ch3">Diseño</a><a href="#contacto">Contacto</a></nav>
 
-<header class="hero">
+<header class="hero" id="inicio">
   <div class="fondo" aria-hidden="true">
     <i class="tira"></i><i class="tira2"></i>
     <span class="sticker pluma" style="left:50%;top:13%;width:clamp(48px,7vw,100px);--t:3s;--g:12deg"><svg viewBox="-10 -10 120 120"><path class="borde" d="M50 4L80 52L66 80H34L20 52Z"/><path fill="#F4EEDF" d="M50 4L80 52L66 80H34L20 52Z"/><path class="borde" d="M32 82H68V96H32Z"/><path fill="#4716DB" d="M32 82H68V96H32Z"/><path fill="none" stroke="#2F2E33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M50 8V48"/><circle cx="50" cy="55" r="7" fill="#2F2E33"/></svg></span><span class="sticker cubo" style="right:19%;top:19%;--t:2.8s;--g:10deg"><svg viewBox="-10 -10 120 120"><path class="borde" d="M50 4L92 27V73L50 96L8 73V27Z"/><path fill="#5032A8" d="M50 4L92 27V73L50 96L8 73V27Z"/><path fill="#F4EEDF" d="M50 4L92 27L50 50L8 27Z"/><path fill="#4716DB" d="M50 50L92 27V73L50 96Z"/></svg></span><span class="sticker play" style="left:36%;bottom:8%;--t:1.9s;--g:8deg"><svg viewBox="-10 -10 120 120"><path class="borde" d="M50 4a46 46 0 1 1-.1 0Z"/><path fill="#4716DB" d="M50 4a46 46 0 1 1-.1 0Z"/><path fill="#F4EEDF" d="M38 28L76 50L38 72Z"/></svg></span><span class="sticker cursor" style="right:32%;bottom:9%;--t:2.1s;--g:-6deg"><svg viewBox="-10 -10 120 120"><path class="borde" d="M22 6L84 58L55 61L71 92L56 98L41 67L22 86Z"/><path fill="#F4EEDF" d="M22 6L84 58L55 61L71 92L56 98L41 67L22 86Z"/></svg></span>
@@ -185,7 +193,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}
   <div class="redes"><a href="#contacto">Be</a><a href="#contacto">in</a><a href="#contacto">@</a></div>
 </header>
 
-<div class="cinta"><div id="cinta"></div></div>
+<div class="cinta" aria-hidden="true"><div></div></div>
 
 <section class="hoja claro" id="sobre">
   <h2>Sobre mí</h2>
@@ -197,6 +205,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}
 </section>
 
 <!-- Guardá tus archivos en la carpeta assets con los nombres que figuran en cada tarjeta -->
+<div class="cinta inversa" aria-hidden="true"><div></div></div>
 <section class="hoja viol" id="ch1">
   <p class="canal">CH.01</p><h2>3D</h2>
   <div class="grid dos">
@@ -223,6 +232,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}
   </div>
 </section>
 
+<div class="cinta" aria-hidden="true"><div></div></div>
 <footer id="contacto">
   <div class="texto">
   <p class="nota">¿hacemos algo juntos?</p>
@@ -260,7 +270,9 @@ document.querySelectorAll('h2').forEach(h=>{
 });
 const PEGATINAS=['<svg viewBox="-10 -10 120 120"><path class="borde" d="M50 4a46 46 0 1 1-.1 0Z"/><path fill="#4716DB" d="M50 4a46 46 0 1 1-.1 0Z"/><path fill="#F4EEDF" d="M38 28L76 50L38 72Z"/></svg>', '<svg viewBox="-10 -10 120 120"><path class="borde" d="M50 4L92 27V73L50 96L8 73V27Z"/><path fill="#5032A8" d="M50 4L92 27V73L50 96L8 73V27Z"/><path fill="#F4EEDF" d="M50 4L92 27L50 50L8 27Z"/><path fill="#4716DB" d="M50 50L92 27V73L50 96Z"/></svg>', '<svg viewBox="-10 -10 120 120"><path class="borde" d="M22 6L84 58L55 61L71 92L56 98L41 67L22 86Z"/><path fill="#F4EEDF" d="M22 6L84 58L55 61L71 92L56 98L41 67L22 86Z"/></svg>', '<svg viewBox="-10 -10 120 120"><path class="borde" d="M50 4L80 52L66 80H34L20 52Z"/><path fill="#F4EEDF" d="M50 4L80 52L66 80H34L20 52Z"/><path class="borde" d="M32 82H68V96H32Z"/><path fill="#4716DB" d="M32 82H68V96H32Z"/><path fill="none" stroke="#2F2E33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M50 8V48"/><circle cx="50" cy="55" r="7" fill="#2F2E33"/></svg>'];
 document.querySelectorAll('.hoja').forEach((h,i)=>h.insertAdjacentHTML('beforeend',`<span class="sticker en-hoja" style="--t:2.4s;--g:-10deg">${PEGATINAS[i%PEGATINAS.length]}</span>`));
-document.getElementById('cinta').innerHTML='3D MOTION ✦ MOTION GRAPHICS ✦ MIXED MEDIA ✦ VFX ✦ '.repeat(8);
+// texto de cada cinta, en orden: anuncia la sección que viene
+const CINTAS=['SOBRE MÍ ✦ QUIÉN SOY','PROYECTOS DESTACADOS','CONTACTO'];
+document.querySelectorAll('.cinta div').forEach((d,i)=>d.innerHTML=(CINTAS[i]+' ✦ ').repeat(8));
 </script>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
